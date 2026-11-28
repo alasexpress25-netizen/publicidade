@@ -1,7 +1,7 @@
 // Service Worker — ImpactoTV Mídia (PWA)
 // Cache-first para assets estáticos, network-first para navegação HTML.
 
-const CACHE_NAME = "impactotv-cache-v2";
+const CACHE_NAME = "impactotv-cache-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+
+  // Nunca interceptar chamadas a outros domínios (Supabase, CDNs): os dados (planos, preços,
+  // nomes) devem vir sempre da rede, nunca de cache.
+  if (new URL(request.url).origin !== self.location.origin) return;
 
   // Navegação (HTML): tenta rede primeiro, cai para cache se offline.
   if (request.mode === "navigate") {
