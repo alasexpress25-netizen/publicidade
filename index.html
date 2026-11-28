@@ -235,7 +235,7 @@
 
     <div class="hero">
       <h1>Escolha seu <em>plano</em></h1>
-      <p>Anuncie sua marca nas telas LED em Imbituba e região. Seja visto por milhares de pessoas da sua cidade. Cancele quando quiser.</p>
+      <p>Seu anúncio em vídeo na tela do restaurante da Arena Gatense, em Arroio, Imbituba, para quem já está no bairro. Contrato com permanência mínima de 3 meses; depois, cancele com 5 dias de aviso.</p>
     </div>
 
     <div id="plans-area">
@@ -243,6 +243,7 @@
     </div>
 
     <div class="footer-note">
+      Hoje a rede tem 1 tela ativa (Arroio, Imbituba). O número de telas de cada plano é o limite do plano, conforme a rede for crescendo.<br><br>
       Pagamento processado de forma segura pelo Mercado Pago.<br>
       Após o pagamento você será redirecionado para confirmar sua assinatura.
     </div>
@@ -356,7 +357,7 @@ function renderPlanCard(p, destacado) {
   const beneficios = (p.descripcion || '').split('·').map(b => b.trim()).filter(Boolean);
   return `
   <div class="plan-card ${destacado ? 'featured' : ''}">
-    ${destacado ? '<div class="plan-badge">Mais escolhido</div>' : ''}
+    ${destacado ? '<div class="plan-badge">Recomendado</div>' : ''}
     <div class="plan-name">${esc(p.nombre)}</div>
     <div class="plan-price">R$ ${fmtBRL(p.precio_brl)}<small>/mês</small></div>
     <div class="plan-period">Cobrança mensal recorrente</div>
