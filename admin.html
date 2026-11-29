@@ -14,14 +14,19 @@
   h1 { font-size:18px; margin-bottom:14px; }
   h1 span { color:var(--accent); }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card.rechazo { border-color:rgba(255,107,107,.6); }
   input, select { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:14px; outline:none; font-family:inherit; }
   input:focus { border-color:var(--accent); }
   button, .btn { background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; display:inline-block; }
   button.primary { background:var(--accent); color:#000; border-color:var(--accent); }
+  .btn.wpp { background:#1ea952; color:#fff; border-color:#1ea952; }
   button:disabled { opacity:.5; pointer-events:none; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .muted { color:var(--text2); font-size:12px; }
   .err { color:var(--red); font-size:13px; margin-top:8px; }
+  .alerta { background:rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.4); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .alerta b { color:var(--red); }
+  .alerta .row { margin-top:8px; }
   .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; }
   .b-activa, .b-aprobado { background:rgba(76,212,138,.15); color:var(--green); }
   .b-pendiente { background:rgba(201,162,68,.15); color:var(--accent2); }
@@ -95,19 +100,46 @@ async function entrar() {
 }
 function salir() { PIN = ''; $('pin').value = ''; $('panel').style.display = 'none'; $('login').style.display = 'block'; $('lista').innerHTML = ''; }
 
+// Último pago (por fecha): si está rechazado, la suscripción tiene un cobro por regularizar.
+function ultimoPago(s) {
+  const f = (p) => new Date(p.pagado_at || p.created_at || 0).getTime();
+  return [...(s.pagos || [])].sort((a, b) => f(b) - f(a))[0] || null;
+}
+function tieneRechazo(s) {
+  if (s.estado === 'cancelada') return false;
+  const u = ultimoPago(s);
+  return !!u && u.estado === 'rechazado';
+}
+function mensajeRechazo(s, p) {
+  const nombre = String(s.nombre || '').split(' ')[0] || '';
+  return `Olá${nombre ? ', ' + nombre : ''}! Tudo bem? Aqui é da ImpactoTV.\n\n` +
+    `Tentamos cobrar a mensalidade do plano ${s.plan} (${brl(p.monto)}) e o pagamento não foi aprovado. ` +
+    `Pode ser falta de saldo ou limite no cartão.\n\n` +
+    `Para regularizar, basta ter saldo/limite disponível ou atualizar o cartão no Mercado Pago: o sistema tenta cobrar de novo automaticamente nos próximos dias. ` +
+    `Se preferir pagar de outra forma, me avise por aqui.\n\nObrigado!`;
+}
+
 async function cargar() {
   const { ok, data } = await api({ accion: 'listar' });
   if (!ok) throw new Error('error');
   WA_EMPRESA = data.wa_empresa || '';
   const sus = data.suscripciones || [];
   const aprob = sus.reduce((t, s) => t + s.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + Number(p.monto), 0), 0);
-  $('resumen').textContent = `${sus.length} suscripción(es) · cobrado total ${brl(aprob)}`;
+  const nRech = sus.filter(tieneRechazo).length;
+  sus.sort((a, b) => Number(tieneRechazo(b)) - Number(tieneRechazo(a))); // rechazados primero
+  $('resumen').innerHTML = `${sus.length} suscripción(es) · cobrado total ${brl(aprob)}` + (nRech ? ` · <b style="color:var(--red)">${nRech} con cobro rechazado</b>` : '');
   $('lista').innerHTML = sus.length ? sus.map(render).join('') : '<div class="card muted">Todavía no hay suscripciones.</div>';
 }
 
 function render(s) {
   const waTel = String(s.telefono || '').replace(/\D/g, '');
   const wa = waTel ? `https://wa.me/${waTel.startsWith('55') ? waTel : '55' + waTel}` : '';
+  const rech = tieneRechazo(s);
+  const ult = rech ? ultimoPago(s) : null;
+  const waRech = (rech && wa) ? `${wa}?text=${encodeURIComponent(mensajeRechazo(s, ult))}` : '';
+  const alerta = rech ? `<div class="alerta"><b>⚠ Cobro rechazado</b> · ${brl(ult.monto)} · ${fecha(ult.pagado_at || ult.created_at)}
+      <div class="muted">Mercado Pago reintenta solo (hasta 4 veces en ~10 días). Si el cliente carga saldo o cambia la tarjeta, entra solo.</div>
+      <div class="row">${waRech ? `<a class="btn wpp" target="_blank" rel="noopener" href="${esc(waRech)}">WhatsApp con mensaje de cobro</a>` : '<span class="muted">Sin teléfono cargado.</span>'}</div></div>` : '';
   const filas = s.pagos.map(p => `<tr>
       <td>${fecha(p.pagado_at || p.created_at)}</td>
       <td>${esc(p.metodo)}</td>
@@ -117,7 +149,8 @@ function render(s) {
       <td>${p.comprobante_enviado_at ? '✓ ' + fecha(p.comprobante_enviado_at) : '—'}</td>
       <td>${p.estado === 'aprobado' ? `<button onclick="reenviar('${esc(p.id)}', this)">Reenviar comprobante</button>` : ''}</td>
     </tr>`).join('');
-  return `<div class="card" id="s-${esc(s.id)}">
+  return `<div class="card${rech ? ' rechazo' : ''}" id="s-${esc(s.id)}">
+    ${alerta}
     <div class="sus-head">
       <div><div class="sus-name">${esc(s.cliente || s.nombre)}</div><div class="muted">${esc(s.nombre)} · ${esc(s.email)} · ${esc(s.telefono)}</div></div>
       <div><span class="badge b-${esc(s.estado)}">${esc(s.estado)}</span>${s.marcado_manual ? ' <span class="muted">(manual)</span>' : ''}</div>
