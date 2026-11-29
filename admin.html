@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin pagos — ImpactoTV</title>
+<link rel="icon" href="icons/icon-192.png"/>
+<style>
+  :root { --bg:#020202; --card:#111; --card2:#1a1a1a; --accent:#C9A244; --accent2:#e8c96a; --red:#ff6b6b; --green:#4cd48a; --text:#fff; --text2:#8a8a8a; --border:rgba(201,162,68,.2); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:20px 14px 60px; font-size:14px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { font-size:18px; margin-bottom:14px; }
+  h1 span { color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+  input, select { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:14px; outline:none; font-family:inherit; }
+  input:focus { border-color:var(--accent); }
+  button, .btn { background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; display:inline-block; }
+  button.primary { background:var(--accent); color:#000; border-color:var(--accent); }
+  button:disabled { opacity:.5; pointer-events:none; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--text2); font-size:12px; }
+  .err { color:var(--red); font-size:13px; margin-top:8px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; }
+  .b-activa, .b-aprobado { background:rgba(76,212,138,.15); color:var(--green); }
+  .b-pendiente { background:rgba(201,162,68,.15); color:var(--accent2); }
+  .b-cancelada, .b-rechazado, .b-reembolsado, .b-vencida { background:rgba(255,107,107,.15); color:var(--red); }
+  .sus-head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .sus-name { font-size:15px; font-weight:700; }
+  .kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0; }
+  .kv div { background:var(--card2); border-radius:8px; padding:8px 10px; }
+  .kv b { display:block; font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:6px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--text2); font-size:11px; text-transform:uppercase; }
+  .actions { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .actions input { width:110px; }
+  .pix-out { text-align:center; margin-top:12px; }
+  .pix-out img { width:180px; height:180px; background:#fff; padding:6px; border-radius:8px; }
+  .pix-out textarea { width:100%; height:64px; margin-top:8px; font-size:11px; font-family:monospace; background:var(--bg); color:var(--text2); border:1px solid var(--border); border-radius:6px; padding:8px; resize:none; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--accent); color:#000; padding:10px 16px; border-radius:8px; font-weight:700; display:none; z-index:50; max-width:90vw; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Impacto<span>TV</span> · Admin de pagos</h1>
+
+  <div class="card" id="login">
+    <div class="row">
+      <input id="pin" type="password" placeholder="PIN de admin" autocomplete="off" style="flex:1;min-width:180px">
+      <button class="primary" id="btn-login">Entrar</button>
+    </div>
+    <div class="err" id="login-err"></div>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="row" style="margin-bottom:12px;justify-content:space-between">
+      <div class="muted" id="resumen"></div>
+      <div class="row"><button id="btn-refrescar">Actualizar</button><button id="btn-salir">Salir</button></div>
+    </div>
+    <div id="lista"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://sdfwredxmyawvolxuifp.supabase.co/functions/v1/admin-pagos';
+let PIN = '';        // solo en memoria: se pierde al cerrar o recargar la pestaña
+let WA_EMPRESA = '';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fecha = (d) => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—';
+const dia = (d) => d ? new Date(d + (String(d).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : '—';
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3500); }
+
+async function api(body) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, ...body }) });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { salir(); $('login-err').textContent = 'PIN incorrecto.'; throw new Error('pin'); }
+  return { ok: res.ok, data };
+}
+
+async function entrar() {
+  PIN = $('pin').value.trim();
+  if (!PIN) return;
+  $('btn-login').disabled = true; $('login-err').textContent = '';
+  try { await cargar(); $('login').style.display = 'none'; $('panel').style.display = 'block'; }
+  catch (e) { if (e.message !== 'pin') $('login-err').textContent = 'No se pudo conectar. Probá de nuevo.'; }
+  $('btn-login').disabled = false;
+}
+function salir() { PIN = ''; $('pin').value = ''; $('panel').style.display = 'none'; $('login').style.display = 'block'; $('lista').innerHTML = ''; }
+
+async function cargar() {
+  const { ok, data } = await api({ accion: 'listar' });
+  if (!ok) throw new Error('error');
+  WA_EMPRESA = data.wa_empresa || '';
+  const sus = data.suscripciones || [];
+  const aprob = sus.reduce((t, s) => t + s.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + Number(p.monto), 0), 0);
+  $('resumen').textContent = `${sus.length} suscripción(es) · cobrado total ${brl(aprob)}`;
+  $('lista').innerHTML = sus.length ? sus.map(render).join('') : '<div class="card muted">Todavía no hay suscripciones.</div>';
+}
+
+function render(s) {
+  const waTel = String(s.telefono || '').replace(/\D/g, '');
+  const wa = waTel ? `https://wa.me/${waTel.startsWith('55') ? waTel : '55' + waTel}` : '';
+  const filas = s.pagos.map(p => `<tr>
+      <td>${fecha(p.pagado_at || p.created_at)}</td>
+      <td>${esc(p.metodo)}</td>
+      <td>${brl(p.monto)}</td>
+      <td>${p.meses}</td>
+      <td><span class="badge b-${esc(p.estado)}">${esc(p.estado)}</span></td>
+      <td>${p.comprobante_enviado_at ? '✓ ' + fecha(p.comprobante_enviado_at) : '—'}</td>
+      <td>${p.estado === 'aprobado' ? `<button onclick="reenviar('${esc(p.id)}', this)">Reenviar comprobante</button>` : ''}</td>
+    </tr>`).join('');
+  return `<div class="card" id="s-${esc(s.id)}">
+    <div class="sus-head">
+      <div><div class="sus-name">${esc(s.cliente || s.nombre)}</div><div class="muted">${esc(s.nombre)} · ${esc(s.email)} · ${esc(s.telefono)}</div></div>
+      <div><span class="badge b-${esc(s.estado)}">${esc(s.estado)}</span>${s.marcado_manual ? ' <span class="muted">(manual)</span>' : ''}</div>
+    </div>
+    <div class="kv">
+      <div><b>Plan</b>${esc(s.plan)} · ${brl(s.precio)}/mes</div>
+      <div><b>Meses pagados</b>${s.meses_pagados} de 3 mínimos</div>
+      <div><b>Próximo cobro / vence</b>${dia(s.fecha_proximo_cobro)}</div>
+      <div><b>Multa si cancela hoy</b>${brl(s.multa_si_cancela)}</div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Meses</th><th>Estado</th><th>Comprobante</th><th></th></tr></thead>
+    <tbody>${filas || '<tr><td colspan="7" class="muted">Sin pagos todavía.</td></tr>'}</tbody></table></div>
+    <div class="actions row">
+      ${wa ? `<a class="btn" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp del cliente</a>` : ''}
+      <button onclick="generarPix('${esc(s.id)}', this)">Generar Pix</button>
+      <input type="number" min="1" max="12" value="1" id="m-${esc(s.id)}" title="Meses" style="width:70px">
+      <button onclick="marcarManual('${esc(s.id)}', this)">Marcar pago manual</button>
+    </div>
+    <div id="out-${esc(s.id)}"></div>
+  </div>`;
+}
+
+async function reenviar(pagoId, btn) {
+  btn.disabled = true;
+  try {
+    const { ok, data } = await api({ accion: 'reenviar_comprobante', pago_id: pagoId });
+    toast(ok ? 'Comprobante enviado por e-mail.' : 'No se pudo enviar: ' + (data.error || 'error'));
+    if (ok) await cargar();
+  } catch (e) {}
+  btn.disabled = false;
+}
+
+async function generarPix(susId, btn) {
+  const meses = Number($('m-' + susId).value) || 1;
+  btn.disabled = true;
+  try {
+    const { ok, data } = await api({ accion: 'generar_pix', suscripcion_id: susId, meses });
+    const out = $('out-' + susId);
+    if (!ok || !data.pix) { out.innerHTML = `<div class="err">No se pudo generar el Pix (${esc(data.error || 'error')}).</div>`; }
+    else {
+      const p = data.pix;
+      out.innerHTML = `<div class="pix-out"><div class="muted">Pix de ${brl(p.monto)} (${p.meses} mes/es), válido 24 h. Se registra solo cuando el cliente paga.</div>
+        ${p.qr_code_base64 ? `<img alt="QR Pix" src="data:image/png;base64,${esc(p.qr_code_base64)}">` : ''}
+        <textarea readonly onclick="this.select()">${esc(p.qr_code)}</textarea>
+        <button onclick="navigator.clipboard.writeText(this.previousElementSibling.value);toast('Código copiado')">Copiar código</button></div>`;
+    }
+  } catch (e) {}
+  btn.disabled = false;
+}
+
+async function marcarManual(susId, btn) {
+  const meses = Number($('m-' + susId).value) || 1;
+  const nota = prompt('Nota del pago manual (ej: transferencia / efectivo). Cancelar para abortar:');
+  if (nota === null) return;
+  if (!confirm(`¿Registrar ${meses} mes(es) como pagado(s) a mano?`)) return;
+  btn.disabled = true;
+  try {
+    const { ok, data } = await api({ accion: 'marcar_manual', suscripcion_id: susId, meses, nota });
+    toast(ok ? 'Pago manual registrado.' : 'Error: ' + (data.error || 'no se pudo'));
+    if (ok) await cargar();
+  } catch (e) {}
+  btn.disabled = false;
+}
+
+$('btn-login').onclick = entrar;
+$('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+$('btn-refrescar').onclick = () => cargar().catch(() => {});
+$('btn-salir').onclick = salir;
+</script>
+</body>
+</html>

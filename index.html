@@ -221,6 +221,17 @@
   #contrato-ask .row { display:flex; gap:8px; margin-top:10px; }
   #contrato-ask button { flex:1; padding:11px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--card2); color:var(--text); font-weight:700; cursor:pointer; font-family:inherit; }
   #contrato-ask button.primary { background:var(--accent); color:#000; border-color:var(--accent); }
+
+  /* ─── Elección de pago ─────────────────────── */
+  .pay-opt { width:100%; text-align:left; background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:var(--r-sm); padding:14px 16px; margin-top:12px; cursor:pointer; font-family:inherit; display:block; }
+  .pay-opt:hover { border-color:var(--accent); }
+  .pay-opt:disabled { opacity:.5; pointer-events:none; }
+  .pay-opt b { display:block; font-size:14px; margin-bottom:4px; }
+  .pay-opt span { font-size:12px; color:var(--text2); line-height:1.5; display:block; }
+  .pix-box { text-align:center; margin-top:14px; }
+  .pix-box img { width:200px; height:200px; background:#fff; padding:8px; border-radius:10px; }
+  .pix-code { width:100%; margin-top:12px; font-size:11px; font-family:monospace; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:9px 11px; color:var(--text2); resize:none; height:70px; }
+  .pix-status { margin-top:12px; font-size:13px; color:var(--accent2); }
 </style>
 </head>
 <body>
@@ -291,7 +302,7 @@
       <button class="modal-submit" id="btn-submit" onclick="submitLead()" disabled>
         Ir para o pagamento →
       </button>
-      <div class="modal-note">Você será redirecionado ao Mercado Pago para concluir a assinatura.<br><b>Após pagar, aguarde voltar a esta página para confirmar sua assinatura. Não feche antes.</b></div>
+      <div class="modal-note">Na próxima etapa você escolhe como pagar: cartão (cobrança mensal) ou Pix.<br><b>Após pagar, aguarde voltar a esta página para confirmar. Não feche antes.</b></div>
       <button class="alt-link" type="button" onclick="submitSinAceite()">Não consigo aceitar na tela? Receber o contrato por e-mail para assinar</button>
     </div>
   </div>
@@ -500,7 +511,7 @@ async function submitLead() {
       creado_en: Date.now(),
       copia: copiaSolicitada
     }));
-    window.location.href = data.mp_checkout_url;
+    mostrarMetodos(data);
   } catch (e) {
     mostrarError('Erro: ' + e.message);
     btn.disabled = false;
@@ -521,6 +532,104 @@ async function submitSinAceite() {
   } catch (e) {
     mostrarError('Erro: ' + e.message);
   }
+}
+
+// --- Elección de forma de pago (tarjeta / Pix) ---
+const CHECKOUT_URL = `${SUPABASE_URL}/functions/v1/checkout-suscripcion`;
+let ctxPago = null;
+let pixTimer = null;
+
+async function llamarCheckout(payload) {
+  const res = await fetch(CHECKOUT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, data };
+}
+
+function mostrarMetodos(data) {
+  if (data) ctxPago = data;
+  if (pixTimer) { clearInterval(pixTimer); pixTimer = null; }
+  const precio = Number(planSeleccionado.precio_brl);
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-title" style="margin-bottom:6px">Como você quer pagar?</div>
+    <div class="modal-sub">Plano ${esc(planSeleccionado.nombre)} · permanência mínima de 3 meses.</div>
+    <div class="modal-error" id="pago-error"></div>
+    <button class="pay-opt" id="opt-cartao" onclick="pagarCartao()">
+      <b>💳 Cartão ou saldo Mercado Pago</b>
+      <span>Cobrança mensal automática de R$ ${fmtBRL(precio)}, sempre na mesma data.</span>
+    </button>
+    <button class="pay-opt" id="opt-pix" onclick="pagarPix()">
+      <b>⚡ Pix</b>
+      <span>Pague os 3 meses de uma vez: R$ ${fmtBRL(precio * 3)}. Sem cobrança automática.</span>
+    </button>
+    <div class="modal-note">Pagamento processado de forma segura pelo Mercado Pago.</div>`;
+}
+
+function errorPago(msg) {
+  const el = document.getElementById('pago-error');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  document.querySelectorAll('.pay-opt').forEach(b => b.disabled = false);
+}
+
+async function pagarCartao() {
+  document.querySelectorAll('.pay-opt').forEach(b => b.disabled = true);
+  try {
+    const r = await llamarCheckout({ suscripcion_id: ctxPago.suscripcion_id, metodo: 'cartao' });
+    const url = r.data.init_point || r.data.fallback || ctxPago.mp_checkout_url;
+    if (!url) throw new Error('Não foi possível iniciar o pagamento.');
+    window.location.href = url;
+  } catch (e) {
+    errorPago('Erro: ' + e.message);
+  }
+}
+
+async function pagarPix() {
+  document.querySelectorAll('.pay-opt').forEach(b => b.disabled = true);
+  try {
+    const r = await llamarCheckout({ suscripcion_id: ctxPago.suscripcion_id, metodo: 'pix' });
+    if (!r.ok || !r.data.pix) throw new Error('Pix indisponível no momento. Escolha cartão ou tente novamente.');
+    renderPix(r.data.pix);
+  } catch (e) {
+    errorPago(e.message);
+  }
+}
+
+function renderPix(pix) {
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-title" style="margin-bottom:6px">Pague com Pix</div>
+    <div class="modal-sub">Valor: <b>R$ ${fmtBRL(pix.monto)}</b> (${pix.meses} ${pix.meses > 1 ? 'meses' : 'mês'}). Abra o app do seu banco e escaneie o QR code ou use o Pix copia e cola. Válido por 24 horas.</div>
+    <div class="pix-box">
+      ${pix.qr_code_base64 ? `<img alt="QR code Pix" src="data:image/png;base64,${esc(pix.qr_code_base64)}">` : ''}
+      <textarea class="pix-code" readonly onclick="this.select()">${esc(pix.qr_code)}</textarea>
+      <button class="modal-submit" id="btn-copiar-pix" type="button">Copiar código Pix</button>
+      <div class="pix-status" id="pix-status">Aguardando o pagamento…</div>
+    </div>
+    <div class="modal-note"><b>Não feche esta página.</b> Assim que o Pix for confirmado você será levado ao comprovante automaticamente.</div>
+    <button class="alt-link" type="button" onclick="mostrarMetodos()">← Escolher outra forma de pagamento</button>`;
+  document.getElementById('btn-copiar-pix').onclick = function () {
+    navigator.clipboard.writeText(pix.qr_code).then(() => { this.textContent = 'Código copiado ✓'; }).catch(() => {});
+  };
+  let intentos = 0;
+  if (pixTimer) clearInterval(pixTimer);
+  pixTimer = setInterval(async () => {
+    intentos++;
+    if (intentos > 450) { clearInterval(pixTimer); pixTimer = null; const st = document.getElementById('pix-status'); if (st) st.textContent = 'Se você já pagou, aguarde alguns minutos e fale conosco pelo WhatsApp (48) 99198-1937.'; return; }
+    try {
+      const r = await llamarCheckout({ suscripcion_id: ctxPago.suscripcion_id, accion: 'estado', order_id: pix.order_id });
+      if (r.data.estado === 'aprobado') {
+        clearInterval(pixTimer); pixTimer = null;
+        window.location.href = `pago-exitoso.html?pix=1&suscripcion_id=${encodeURIComponent(ctxPago.suscripcion_id)}&order_id=${encodeURIComponent(pix.order_id)}`;
+      } else if (r.data.estado === 'rechazado') {
+        clearInterval(pixTimer); pixTimer = null;
+        const st = document.getElementById('pix-status'); if (st) st.textContent = 'O Pix não foi concluído. Escolha outra forma de pagamento.';
+      }
+    } catch (e) { /* reintenta en el próximo ciclo */ }
+  }, 4000);
 }
 
 cargarPlanes();
