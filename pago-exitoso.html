@@ -153,8 +153,14 @@ async function confirmarPago() {
     pendiente = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
   } catch {}
 
-  const params = new URLSearchParams(window.location.search);
+  // Mercado Pago agrega ?preapproval_id=... a un link que ya tiene ?suscripcion_id=..., quedando con dos '?'.
+  // Normalizamos el segundo '?' a '&' para poder leer ambos parámetros.
+  const rawSearch = window.location.search.replace(/\?/g, (m, off) => off === 0 ? '?' : '&');
+  const params = new URLSearchParams(rawSearch);
   const preapprovalId = params.get('preapproval_id');
+  if (!pendiente?.suscripcion_id && params.get('suscripcion_id')) {
+    pendiente = { suscripcion_id: params.get('suscripcion_id') };
+  }
 
   // Vuelta de un pago con Pix: se confirma contra checkout-suscripcion (el webhook de Mercado Pago ya lo registró).
   if (params.get('pix') === '1') { await confirmarPix(app, params.get('suscripcion_id'), params.get('order_id')); return; }
