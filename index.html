@@ -568,10 +568,10 @@ function mostrarMetodos(data) {
     <div class="modal-note">Pagamento processado de forma segura pelo Mercado Pago.</div>`;
 }
 
-function errorPago(msg) {
+function errorPago(msg, html) {
   const el = document.getElementById('pago-error');
   if (!el) return;
-  el.textContent = msg;
+  if (html) el.innerHTML = msg; else el.textContent = msg;
   el.style.display = 'block';
   document.querySelectorAll('.pay-opt').forEach(b => b.disabled = false);
 }
@@ -580,11 +580,11 @@ async function pagarCartao() {
   document.querySelectorAll('.pay-opt').forEach(b => b.disabled = true);
   try {
     const r = await llamarCheckout({ suscripcion_id: ctxPago.suscripcion_id, metodo: 'cartao' });
-    const url = r.data.init_point || r.data.fallback || ctxPago.mp_checkout_url;
-    if (!url) throw new Error('Não foi possível iniciar o pagamento.');
-    window.location.href = url;
+    // Sin link de respaldo: un pago por un link fijo no se podria registrar automaticamente.
+    if (!r.data.init_point) throw new Error('sem_init_point');
+    window.location.href = r.data.init_point;
   } catch (e) {
-    errorPago('Erro: ' + e.message);
+    errorPago('Não foi possível iniciar o pagamento com cartão agora. Tente novamente em instantes ou <a href="https://wa.me/5548991981937" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">fale com a gente pelo WhatsApp</a>.', true);
   }
 }
 
