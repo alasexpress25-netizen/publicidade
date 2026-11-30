@@ -42,6 +42,12 @@
   th { color:var(--text2); font-size:11px; text-transform:uppercase; }
   .actions { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
   .actions input { width:110px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background:var(--card2); border:1px solid var(--border); border-radius:20px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; color:var(--text2); }
+  .tab.on { background:var(--accent); color:#000; border-color:var(--accent); }
+  .tab .n { opacity:.8; margin-left:4px; }
+  .card.pend { border-style:dashed; }
+  button.peligro { color:var(--red); border-color:rgba(255,107,107,.5); }
   .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--accent); color:#000; padding:10px 16px; border-radius:8px; font-weight:700; display:none; z-index:50; max-width:90vw; }
 </style>
 </head>
@@ -62,6 +68,7 @@
       <div class="muted" id="resumen"></div>
       <div class="row"><button id="btn-refrescar">Actualizar</button><button id="btn-salir">Salir</button></div>
     </div>
+    <div class="tabs" id="tabs"></div>
     <div id="lista"></div>
   </div>
 </div>
@@ -95,7 +102,7 @@ async function entrar() {
   catch (e) { if (e.message !== 'pin') $('login-err').textContent = 'No se pudo conectar. Probá de nuevo.'; }
   $('btn-login').disabled = false;
 }
-function salir() { PIN = ''; $('pin').value = ''; $('panel').style.display = 'none'; $('login').style.display = 'block'; $('lista').innerHTML = ''; }
+function salir() { PIN = ''; $('pin').value = ''; $('panel').style.display = 'none'; $('login').style.display = 'block'; $('lista').innerHTML = ''; $('tabs').innerHTML = ''; DATA = []; FILTRO = null; }
 
 // Último pago (por fecha): si está rechazado, la suscripción tiene un cobro por regularizar.
 function ultimoPago(s) {
@@ -116,28 +123,59 @@ function mensajeRechazo(s, p) {
     `Se preferir pagar de outra forma, me avise por aqui.\n\nObrigado!`;
 }
 
+let DATA = [];            // suscripciones cargadas
+let FILTRO = null;        // 'activas' | 'pendientes' | 'cerradas' | 'todas'
+const HIST = new Set();   // suscripciones con el historial de pagos desplegado
+
+const GRUPOS = {
+  activas:    { txt: 'Pagas',      test: (s) => s.estado === 'activa' },
+  pendientes: { txt: 'Pendientes', test: (s) => s.estado === 'pendiente' },
+  cerradas:   { txt: 'Vencidas / canceladas', test: (s) => s.estado === 'vencida' || s.estado === 'cancelada' },
+  todas:      { txt: 'Todas',      test: () => true },
+};
+
 async function cargar() {
   const { ok, data } = await api({ accion: 'listar' });
   if (!ok) throw new Error('error');
   WA_EMPRESA = data.wa_empresa || '';
-  const sus = data.suscripciones || [];
-  const aprob = sus.reduce((t, s) => t + s.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + Number(p.monto), 0), 0);
-  const nRech = sus.filter(tieneRechazo).length;
-  sus.sort((a, b) => Number(tieneRechazo(b)) - Number(tieneRechazo(a))); // rechazados primero
-  $('resumen').innerHTML = `${sus.length} suscripción(es) · cobrado total ${brl(aprob)}` + (nRech ? ` · <b style="color:var(--red)">${nRech} con cobro rechazado</b>` : '');
-  $('lista').innerHTML = sus.length ? sus.map(render).join('') : '<div class="card muted">Todavía no hay suscripciones.</div>';
+  DATA = data.suscripciones || [];
+  const aprob = DATA.reduce((t, s) => t + s.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + Number(p.monto), 0), 0);
+  const nRech = DATA.filter(tieneRechazo).length;
+  DATA.sort((a, b) => Number(tieneRechazo(b)) - Number(tieneRechazo(a))); // rechazados primero
+  $('resumen').innerHTML = `${DATA.length} suscripción(es) · cobrado total ${brl(aprob)}` + (nRech ? ` · <b style="color:var(--red)">${nRech} con cobro rechazado</b>` : '');
+  if (!FILTRO) {
+    const nAct = DATA.filter(GRUPOS.activas.test).length, nPend = DATA.filter(GRUPOS.pendientes.test).length;
+    FILTRO = nAct ? 'activas' : (nPend ? 'pendientes' : 'todas');
+  }
+  pintar();
 }
+
+function pintar() {
+  $('tabs').innerHTML = Object.entries(GRUPOS).map(([k, g]) =>
+    `<button class="tab${FILTRO === k ? ' on' : ''}" onclick="setFiltro('${k}')">${g.txt}<span class="n">${DATA.filter(g.test).length}</span></button>`).join('');
+  const lista = DATA.filter(GRUPOS[FILTRO].test);
+  $('lista').innerHTML = lista.length ? lista.map(render).join('') : `<div class="card muted">No hay suscripciones en «${esc(GRUPOS[FILTRO].txt)}».</div>`;
+}
+function setFiltro(k) { FILTRO = k; pintar(); }
+function toggleHist(id) { HIST.has(id) ? HIST.delete(id) : HIST.add(id); pintar(); }
 
 function render(s) {
   const waTel = String(s.telefono || '').replace(/\D/g, '');
   const wa = waTel ? `https://wa.me/${waTel.startsWith('55') ? waTel : '55' + waTel}` : '';
+  const pend = s.estado === 'pendiente';
   const rech = tieneRechazo(s);
   const ult = rech ? ultimoPago(s) : null;
   const waRech = (rech && wa) ? `${wa}?text=${encodeURIComponent(mensajeRechazo(s, ult))}` : '';
   const alerta = rech ? `<div class="alerta"><b>⚠ Cobro rechazado</b> · ${brl(ult.monto)} · ${fecha(ult.pagado_at || ult.created_at)}
       <div class="muted">Mercado Pago reintenta solo (hasta 4 veces en ~10 días). Si el cliente carga saldo o cambia la tarjeta, entra solo.</div>
       <div class="row">${waRech ? `<a class="btn wpp" target="_blank" rel="noopener" href="${esc(waRech)}">WhatsApp con mensaje de cobro</a>` : '<span class="muted">Sin teléfono cargado.</span>'}</div></div>` : '';
-  const filas = s.pagos.map(p => `<tr>
+
+  // Pagos: por defecto solo el último; el historial completo se despliega a pedido.
+  const f = (p) => new Date(p.pagado_at || p.created_at || 0).getTime();
+  const todos = [...(s.pagos || [])].sort((a, b) => f(b) - f(a));
+  const verTodos = HIST.has(s.id);
+  const mostrar = verTodos ? todos : todos.slice(0, 1);
+  const filas = mostrar.map(p => `<tr>
       <td>${fecha(p.pagado_at || p.created_at)}</td>
       <td>${esc(p.metodo)}</td>
       <td>${brl(p.monto)}</td>
@@ -146,27 +184,57 @@ function render(s) {
       <td>${p.comprobante_enviado_at ? '✓ ' + fecha(p.comprobante_enviado_at) : '—'}</td>
       <td>${p.estado === 'aprobado' ? `<button onclick="reenviar('${esc(p.id)}', this)">Reenviar comprobante</button>` : ''}</td>
     </tr>`).join('');
-  return `<div class="card${rech ? ' rechazo' : ''}" id="s-${esc(s.id)}">
+  const toggle = todos.length > 1
+    ? `<div style="margin-top:8px"><button onclick="toggleHist('${esc(s.id)}')">${verTodos ? 'Ver solo el último pago' : `Ver historial (${todos.length} pagos)`}</button></div>` : '';
+
+  const kv = pend
+    ? `<div><b>Plan</b>${esc(s.plan)} · ${brl(s.precio)}/mes</div>
+       <div><b>Aceptó el contrato</b>${fecha(s.aceptado_at)}</div>
+       <div><b>Pago</b>Todavía sin pagar</div>`
+    : `<div><b>Plan</b>${esc(s.plan)} · ${brl(s.precio)}/mes</div>
+       <div><b>Meses pagados</b>${s.meses_pagados} de 3 mínimos</div>
+       <div><b>Próximo cobro / vence</b>${dia(s.fecha_proximo_cobro)}</div>
+       <div><b>Multa si cancela hoy</b>${brl(s.multa_si_cancela)}</div>`;
+  const tabla = (pend && !todos.length) ? '' : `<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Meses</th><th>Estado</th><th>Comprobante</th><th></th></tr></thead>
+    <tbody>${filas || '<tr><td colspan="7" class="muted">Sin pagos todavía.</td></tr>'}</tbody></table></div>${toggle}`;
+
+  return `<div class="card${rech ? ' rechazo' : ''}${pend ? ' pend' : ''}" id="s-${esc(s.id)}">
     ${alerta}
     <div class="sus-head">
       <div><div class="sus-name">${esc(s.cliente || s.nombre)}</div><div class="muted">${esc(s.nombre)} · ${esc(s.email)} · ${esc(s.telefono)}</div></div>
       <div><span class="badge b-${esc(s.estado)}">${esc(s.estado)}</span>${s.marcado_manual ? ' <span class="muted">(manual)</span>' : ''}</div>
     </div>
-    <div class="kv">
-      <div><b>Plan</b>${esc(s.plan)} · ${brl(s.precio)}/mes</div>
-      <div><b>Meses pagados</b>${s.meses_pagados} de 3 mínimos</div>
-      <div><b>Próximo cobro / vence</b>${dia(s.fecha_proximo_cobro)}</div>
-      <div><b>Multa si cancela hoy</b>${brl(s.multa_si_cancela)}</div>
-    </div>
-    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Meses</th><th>Estado</th><th>Comprobante</th><th></th></tr></thead>
-    <tbody>${filas || '<tr><td colspan="7" class="muted">Sin pagos todavía.</td></tr>'}</tbody></table></div>
+    <div class="kv">${kv}</div>
+    ${tabla}
     <div class="actions row">
       ${wa ? `<a class="btn" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp del cliente</a>` : ''}
       <input type="number" min="1" max="12" value="1" id="m-${esc(s.id)}" title="Meses" style="width:70px">
       <button onclick="marcarManual('${esc(s.id)}', this)">Marcar pago manual</button>
+      ${(pend && !todos.some(p => p.estado === 'rechazado' || p.estado === 'reembolsado')) ? `<button class="peligro" onclick="eliminarPendiente('${esc(s.id)}', this)">Eliminar pendiente</button>` : ''}
     </div>
     <div id="out-${esc(s.id)}"></div>
   </div>`;
+}
+
+async function eliminarPendiente(susId, btn) {
+  const s = DATA.find(x => x.id === susId);
+  if (!s || s.estado !== 'pendiente') { toast('Solo se pueden eliminar suscripciones pendientes.'); return; }
+  if (!confirm(`¿Eliminar la suscripción PENDIENTE de ${s.cliente || s.nombre}?\n\nSe borran la suscripción, su aceptación de contrato y sus registros. No se puede deshacer.`)) return;
+  btn.disabled = true;
+  const msg = {
+    solo_pendientes: 'Solo se pueden eliminar suscripciones pendientes.',
+    tiene_pagos_aprobados: 'Tiene pagos aprobados: no se puede eliminar.',
+    tiene_cobros_en_curso: 'Tiene cobros rechazados o en reintento en Mercado Pago: no se puede eliminar.',
+    autorizada_en_mp: 'El cliente ya autorizó el débito en Mercado Pago. Esperá unos minutos y actualizá.',
+    no_se_pudo_cancelar_en_mp: 'No pude cancelar el link de pago en Mercado Pago. Cancelalo a mano allá y reintentá.',
+    mp_no_responde: 'Mercado Pago no respondió. Probá de nuevo en un rato.',
+  };
+  try {
+    const { ok, data } = await api({ accion: 'eliminar_pendiente', suscripcion_id: susId });
+    toast(ok ? 'Suscripción pendiente eliminada.' : (msg[data.error] || 'No se pudo eliminar: ' + (data.error || 'error')));
+    if (ok) await cargar();
+  } catch (e) {}
+  btn.disabled = false;
 }
 
 async function reenviar(pagoId, btn) {
