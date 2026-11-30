@@ -13,8 +13,11 @@
 <link rel="icon" href="icons/icon-192.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Montserrat:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"/>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Montserrat:wght@400;500;600;700&display=swap"/></noscript>
+<link rel="preconnect" href="https://sdfwredxmyawvolxuifp.supabase.co" crossorigin/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
   :root {
     --bg:         #020202;
@@ -374,7 +377,7 @@ const SUPABASE_URL = 'https://sdfwredxmyawvolxuifp.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkZndyZWR4bXlhd3ZvbHh1aWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzQ2NzgsImV4cCI6MjA5NTIxMDY3OH0.rzVLfYDRQYk2v7qCVHcBZgJM2nTTKbMfbJ61EHm4HV4';
 const LOCAL_KEY = 'lv_suscripcion_pendiente';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = null;
 
 let planesCache = [];
 let planSeleccionado = null;
@@ -389,8 +392,28 @@ function fmtBRL(v) {
   return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const PLANES_CACHE_KEY = 'lv_planes_cache_v1';
+
+function pintarPlanes(data) {
+  planesCache = data;
+  document.getElementById('plans-area').innerHTML =
+    `<div class="plans-grid">${data.map((p, i) => renderPlanCard(p, i === 1)).join('')}</div>`;
+}
+
 async function cargarPlanes() {
   const area = document.getElementById('plans-area');
+
+  // 1) Pintar al instante lo último que vimos (si existe); luego se refresca desde Supabase.
+  let hayCache = false;
+  try {
+    const raw = localStorage.getItem(PLANES_CACHE_KEY);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (Array.isArray(c) && c.length) { pintarPlanes(c); hayCache = true; }
+    }
+  } catch (e) {}
+
+  // 2) Datos frescos
   const { data, error } = await sb
     .from('planes')
     .select('codigo, nombre, precio_brl, descripcion, mp_checkout_url')
@@ -398,13 +421,16 @@ async function cargarPlanes() {
     .order('orden');
 
   if (error || !data?.length) {
-    area.innerHTML = `<div class="loading-center">Não foi possível carregar os planos agora. Tente novamente em alguns minutos.</div>`;
+    if (!hayCache) area.innerHTML = `<div class="loading-center">Não foi possível carregar os planos agora. Tente novamente em alguns minutos.</div>`;
     return;
   }
 
-  planesCache = data;
-
-  area.innerHTML = `<div class="plans-grid">${data.map((p, i) => renderPlanCard(p, i === 1)).join('')}</div>`;
+  try { localStorage.setItem(PLANES_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+  // Evita repintar (y cerrar un modal abierto) si nada cambió
+  if (!hayCache || JSON.stringify(data) !== JSON.stringify(planesCache)) {
+    const abierto = document.getElementById('modal-overlay').classList.contains('active');
+    if (!abierto) pintarPlanes(data); else planesCache = data;
+  }
 }
 
 function renderPlanCard(p, destacado) {
@@ -625,7 +651,11 @@ async function pagarCartao() {
   }
 }
 
-cargarPlanes();
+function iniciar() {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  cargarPlanes();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
