@@ -139,7 +139,6 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const LOCAL_KEY = 'lv_suscripcion_pendiente';
 const COMPROBANTE_BASE_URL = 'comprobante.html';
 const EDGE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/confirmar-suscripcion`;
-const CHECKOUT_URL = `${SUPABASE_URL}/functions/v1/checkout-suscripcion`;
 const WHATSAPP_NUMERO = '554891981937'; // BR
 
 function esc(s) {
@@ -162,9 +161,6 @@ async function confirmarPago() {
   if (!pendiente?.suscripcion_id && params.get('suscripcion_id')) {
     pendiente = { suscripcion_id: params.get('suscripcion_id') };
   }
-
-  // Vuelta de un pago con Pix: se confirma contra checkout-suscripcion (el webhook de Mercado Pago ya lo registró).
-  if (params.get('pix') === '1') { await confirmarPix(app, params.get('suscripcion_id'), params.get('order_id')); return; }
 
   if (!pendiente?.suscripcion_id || !preapprovalId) {
     // Sem assinatura identificada neste dispositivo, ou sem dado de verificação
@@ -223,28 +219,6 @@ function renderErro(app, code, mp) {
     <div class="success-title">${titulo}</div>
     <div class="success-sub">${texto}</div>
     <div class="card">${botones}</div>`;
-}
-
-async function confirmarPix(app, susId, orderId) {
-  if (!susId || !orderId) { renderSinIdentificacion(app); return; }
-  for (let i = 0; i < 10; i++) {
-    try {
-      const res = await fetch(CHECKOUT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ suscripcion_id: susId, accion: 'estado', order_id: orderId })
-      });
-      const data = await res.json();
-      if (data?.estado === 'aprobado' && data.cliente && data.plan) {
-        localStorage.removeItem(LOCAL_KEY);
-        renderExito(app, data);
-        return;
-      }
-    } catch {}
-    await new Promise(r => setTimeout(r, 3000));
-  }
-  app.innerHTML = `<div class="error-box">Ainda não recebemos a confirmação do seu Pix.<br><br>
-    Se você já pagou, aguarde alguns minutos e recarregue esta página, ou fale conosco: <b>alastecno24@gmail.com</b> · WhatsApp (48) 99198-1937.</div>`;
 }
 
 // QR gerado no próprio navegador: o link com o token de acesso não é enviado a nenhum serviço externo.
