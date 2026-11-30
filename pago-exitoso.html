@@ -132,6 +132,7 @@
     </div>
   </div>
 
+<script src="qrcode.min.js"></script>
 <script>
 const SUPABASE_URL = 'https://sdfwredxmyawvolxuifp.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkZndyZWR4bXlhd3ZvbHh1aWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzQ2NzgsImV4cCI6MjA5NTIxMDY3OH0.rzVLfYDRQYk2v7qCVHcBZgJM2nTTKbMfbJ61EHm4HV4';
@@ -189,16 +190,39 @@ async function confirmarPago() {
     const data = await res.json();
 
     if (!res.ok || data?.error) {
-      throw new Error(data?.error || 'Não foi possível confirmar o pagamento.');
+      throw Object.assign(new Error(data?.error || 'erro'), { mp: data?.mp_status });
     }
 
     localStorage.removeItem(LOCAL_KEY);
     renderExito(app, data);
 
   } catch (e) {
-    app.innerHTML = `<div class="error-box">⚠️ Não foi possível confirmar automaticamente: ${esc(e.message)}<br><br>
-      Não se preocupe — se o pagamento foi concluído no Mercado Pago, vamos ativar manualmente em poucas horas.</div>`;
+    renderErro(app, e.message, e.mp);
   }
+}
+
+function renderErro(app, code, mp) {
+  const wpp = `<a class="btn btn-wpp btn-full" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent('Olá! Paguei minha assinatura e preciso confirmar a ativação.')}">💬 Falar no WhatsApp</a>`;
+  const reintentar = `<button class="btn btn-primary btn-full" onclick="location.reload()">Verificar de novo</button>`;
+  const planos = `<a class="btn btn-primary btn-full" href="index.html">Escolher plano</a>`;
+  let titulo, texto, botones;
+  if (code === 'suscripcion_no_autorizada' && mp === 'pending') {
+    titulo = 'Pagamento em processamento';
+    texto = 'O Mercado Pago ainda está processando seu pagamento. Isso pode levar alguns minutos. Mantenha esta página aberta e toque em “Verificar de novo”.';
+    botones = reintentar + wpp;
+  } else if (code === 'suscripcion_no_autorizada') {
+    titulo = 'Pagamento não concluído';
+    texto = 'A assinatura não foi finalizada no Mercado Pago e nenhuma cobrança foi feita. Você pode tentar novamente.';
+    botones = planos + wpp;
+  } else {
+    titulo = 'Não conseguimos confirmar agora';
+    texto = 'Se você já pagou, não se preocupe: seu pagamento não se perde. Toque em “Verificar de novo” ou fale conosco e ativamos sua assinatura manualmente.';
+    botones = reintentar + wpp;
+  }
+  app.innerHTML = `
+    <div class="success-title">${titulo}</div>
+    <div class="success-sub">${texto}</div>
+    <div class="card">${botones}</div>`;
 }
 
 async function confirmarPix(app, susId, orderId) {
@@ -223,11 +247,19 @@ async function confirmarPix(app, susId, orderId) {
     Se você já pagou, aguarde alguns minutos e recarregue esta página, ou fale conosco: <b>alastecno24@gmail.com</b> · WhatsApp (48) 99198-1937.</div>`;
 }
 
+// QR gerado no próprio navegador: o link com o token de acesso não é enviado a nenhum serviço externo.
+function qrDataUri(texto) {
+  try {
+    const q = qrcode(0, 'M'); q.addData(texto); q.make();
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }));
+  } catch (e) { return ''; }
+}
+
 function renderExito(app, data) {
   const cliente = data.cliente;
   const plan = data.plan;
   const url = `${COMPROBANTE_BASE_URL}?t=${cliente.token_acceso}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(url)}`;
+  const qrUrl = qrDataUri(url);
   const wppHtml = WHATSAPP_NUMERO
     ? `<a class="btn btn-wpp btn-full" target="_blank" href="https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent('Olá! Acabei de assinar o plano ' + plan.nombre + '. Meu nome é ' + cliente.nombre)}">💬 Falar no WhatsApp agora</a>`
     : '';
@@ -240,7 +272,7 @@ function renderExito(app, data) {
     <div class="card">
       <div class="card-label">📲 Seu acesso ao comprovante de veiculação</div>
       <div class="qr-row">
-        <img src="${qrUrl}" alt="QR código de acesso" width="110" height="110">
+        ${qrUrl ? `<img src="${qrUrl}" alt="QR código de acesso" width="110" height="110" style="background:#fff;border-radius:8px">` : ''}
         <div class="token-box">
           <div class="token-val">${esc(cliente.token_acceso)}</div>
           <div class="btn-row">
@@ -269,22 +301,30 @@ function renderExito(app, data) {
       </div>
     </div>
 
+    <div class="card">
+      <div class="card-label">💳 Cobrança e cancelamento</div>
+      <div class="next-steps">
+        A cobrança acontece todo mês, automaticamente, na forma de pagamento escolhida no Mercado Pago.
+        Para cancelar, avise com 5 dias de antecedência pelo WhatsApp ou e-mail, respeitando a permanência mínima de 3 meses.
+      </div>
+    </div>
+
     <div class="footer-note">Guarde este link — ele é o seu acesso permanente ao comprovante de veiculação.</div>
   `;
 }
 
 function renderSinIdentificacion(app) {
   app.innerHTML = `
-    <div class="success-icon">✅</div>
-    <div class="success-title">Pagamento recebido</div>
+    <div class="success-title">Ainda não vimos seu pagamento</div>
     <div class="success-sub">
-      Não conseguimos identificar automaticamente sua assinatura neste dispositivo
-      (isso pode acontecer se você pagou em outro navegador ou app).
+      Não conseguimos confirmar sua assinatura neste dispositivo. Se você saiu do Mercado Pago sem pagar,
+      nada foi cobrado: <a href="index.html" style="color:var(--accent2)">escolha seu plano novamente</a>.
+      Se você já pagou (talvez em outro navegador ou app), é só falar conosco.
     </div>
     <div class="card">
-      <div class="card-label">⚠️ O que fazer agora</div>
+      <div class="card-label">Já pagou? Faça isto</div>
       <div class="next-steps">
-        Não se preocupe, seu pagamento não se perdeu. Entre em contato pelo WhatsApp informando
+        Entre em contato pelo WhatsApp informando
         seu <b>nome completo</b> e o <b>plano escolhido</b> para que possamos ativar sua assinatura manualmente.
       </div>
       ${WHATSAPP_NUMERO ? `<a class="btn btn-wpp btn-full" target="_blank" href="https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent('Olá! Acabei de pagar minha assinatura e preciso confirmar a ativação.')}">💬 Falar no WhatsApp</a>` : ''}

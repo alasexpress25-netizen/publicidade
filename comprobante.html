@@ -422,7 +422,7 @@
     <div id="player-box">
       <div class="player-header">
         <div id="player-title" style="font-weight:700;font-size:14px;"></div>
-        <button class="modal-close" onclick="closePlayer()">✕</button>
+        <button class="modal-close" onclick="closePlayer()" aria-label="Fechar">✕</button>
       </div>
       <div id="player-stage"><div class="loading"><div class="spinner"></div></div></div>
       <div id="player-note">Reprodução independente com o mesmo conteúdo e ordem da tela — não é um espelho ao vivo, pode estar em um ponto diferente do vídeo.</div>
@@ -460,7 +460,7 @@ async function cargarComprobante() {
   const token = getToken();
 
   if (!token) {
-    app.innerHTML = `<div class="wrap"><div class="error-box">⚠️ Falta o código de acesso no link.<br>Verifique se sua URL inclui <code>?t=SEU_TOKEN</code>.</div></div>`;
+    app.innerHTML = `<div class="wrap"><div class="error-box">⚠️ Este link está incompleto.<br>Use o link que enviamos logo após o pagamento ou fale conosco.<br><br><a class="blocked-btn" target="_blank" rel="noopener" href="https://wa.me/554891981937?text=${encodeURIComponent('Olá! Preciso de ajuda com o meu comprovante da ImpactoTV.')}">💬 Falar no WhatsApp</a></div></div>`;
     return;
   }
   CURRENT_TOKEN = token;
@@ -499,14 +499,15 @@ async function cargarComprobante() {
       renderBloqueado(data.cliente, {
         icon: '⏸️',
         title: null, // é completado com o nome do cliente mais abaixo
-        sub: 'Não encontramos um pagamento ativo associado a esta conta, por isso o comprovante de veiculação não está disponível neste momento. Se você já pagou e acredita que isso é um erro, contate-nos. Se você ainda não assinou ou seu plano venceu, pode fazê-lo pelo link abaixo.'
+        reintentar: true,
+        sub: 'Ainda não encontramos um pagamento ativo nesta conta, por isso o comprovante não está disponível. Se você acabou de pagar, aguarde alguns minutos e toque em “Verificar de novo”. Se o problema continuar, fale conosco. Se ainda não assinou ou seu plano venceu, veja os planos abaixo.'
       });
       return;
     }
 
     render(data);
   } catch (e) {
-    app.innerHTML = `<div class="wrap"><div class="error-box">⚠️ Erro ao carregar o comprovante: ${esc(e.message)}</div></div>`;
+    app.innerHTML = `<div class="wrap"><div class="error-box">⚠️ Não conseguimos carregar seu comprovante agora.<br>Verifique sua internet e tente novamente.<br><br><a class="blocked-btn" href="#" onclick="location.reload();return false">Tentar de novo</a></div></div>`;
   }
 }
 
@@ -526,6 +527,8 @@ function renderBloqueado(cliente, opts) {
         <div class="blocked-icon">${opts.icon}</div>
         <div class="blocked-title">${titulo}</div>
         <div class="blocked-sub">${opts.sub}</div>
+        ${opts.reintentar ? '<a class="blocked-btn" href="#" onclick="location.reload();return false">Verificar de novo</a> ' : ''}
+        <a class="blocked-btn" target="_blank" rel="noopener" href="https://wa.me/554891981937?text=${encodeURIComponent('Olá! Preciso de ajuda com o meu comprovante da ImpactoTV.')}">💬 Falar no WhatsApp</a>
         <a class="blocked-btn" href="${PLANES_URL}">Ver planos →</a>
       </div>
     </div>
@@ -845,7 +848,7 @@ function render(data) {
 
   app.innerHTML = `
     <div class="app-topbar">
-      <button class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()">☰</button>
+      <button class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()" aria-label="Abrir menu">☰</button>
       <div class="topbar-logos">
         <a href="https://lavisualmk.alastecno.com/" target="_blank" rel="noopener" class="topbar-logo-badge" style="display:block;"><img src="LaVisualMk_Logo.jpeg" alt="La Visual MK"></a>
         <a href="https://impactotv.alastecno.com/" target="_blank" rel="noopener" class="topbar-logo-badge" style="display:block;"><img src="impacto3d_logo_v3.png" alt="Impacto3D"></a>
@@ -864,7 +867,7 @@ function render(data) {
       <div class="hero">
         <div class="hero-label">Comprovante de veiculação · Plano ${esc(data.plan?.nombre || '')}</div>
         <div class="hero-title">${esc(cliente.empresa || cliente.nombre)}</div>
-        <div class="hero-sub">${data.anuncios.length} anúncio(s) ativo(s) em acompanhamento</div>
+        <div class="hero-sub">${data.anuncios.length ? data.anuncios.length + (data.anuncios.length === 1 ? ' anúncio ativo em acompanhamento' : ' anúncios ativos em acompanhamento') : 'Estamos preparando seu anúncio. Assim que ele entrar no ar, as métricas aparecem aqui.'}</div>
       </div>
 
       <div class="tab-panel" data-panel="home">
@@ -882,10 +885,10 @@ function render(data) {
 
       <div class="tab-panel" data-panel="metrics">
         <div class="grid">
-          <div class="stat-card"><div class="stat-num">${c.hoy}</div><div class="stat-label">Hoje</div></div>
-          <div class="stat-card"><div class="stat-num">${c.semana}</div><div class="stat-label">Esta semana</div></div>
-          <div class="stat-card"><div class="stat-num">${c.mes}</div><div class="stat-label">Este mês</div></div>
-          <div class="stat-card"><div class="stat-num">${c.anio}</div><div class="stat-label">Este ano</div></div>
+          <div class="stat-card"><div class="stat-num">${c.hoy}</div><div class="stat-label">Exibições hoje</div></div>
+          <div class="stat-card"><div class="stat-num">${c.semana}</div><div class="stat-label">Exibições na semana</div></div>
+          <div class="stat-card"><div class="stat-num">${c.mes}</div><div class="stat-label">Exibições no mês</div></div>
+          <div class="stat-card"><div class="stat-num">${c.anio}</div><div class="stat-label">Exibições no ano</div></div>
         </div>
 
         <div class="section">
@@ -905,6 +908,7 @@ function render(data) {
     </div>
   `;
 
+  if (CURRENT_TAB === 'home') CURRENT_TAB = 'metrics'; // todos abrem em Métricas (resultados primeiro)
   setActiveTab(CURRENT_TAB);
   if (ePremium) carregarRelatorio();
   setTimeout(mostrarBannerInstalar, 2500);

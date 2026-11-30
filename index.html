@@ -277,6 +277,12 @@
   #adm .a-pix img { width: 180px; height: 180px; background: #fff; padding: 6px; border-radius: 8px; }
   #adm .a-pix textarea { width: 100%; height: 64px; margin-top: 8px; font-size: 11px; font-family: monospace; background: #020202; color: #8a8a8a; border: 1px solid rgba(201,162,68,.2); border-radius: 6px; padding: 8px; resize: none; }
   #a-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000; padding: 10px 16px; border-radius: 8px; font-weight: 700; display: none; z-index: 10000; max-width: 90vw; font-size: 13px; }
+  .info-box { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:0 0 20px; font-size:13px; line-height:1.55; color:var(--text2); }
+  .info-box b.t { display:block; margin-bottom:6px; color:var(--text); }
+  .info-box ul { margin:0; padding-left:18px; } .info-box li { margin:3px 0; }
+  .info-box a, .mp-aviso a { color:var(--accent2); text-decoration:underline; }
+  .mp-aviso { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:0 0 14px; font-size:12.5px; line-height:1.5; color:var(--text2); }
+  .field-help { margin-top:5px; font-size:11.5px; line-height:1.45; color:var(--text2); }
 </style>
 </head>
 <body>
@@ -294,14 +300,22 @@
       <p>Seu anúncio em vídeo na tela do restaurante da Arena Gatense, em Arroio, Imbituba, para quem já está no bairro. Contrato com permanência mínima de 3 meses; depois, cancele com 5 dias de aviso.</p>
     </div>
 
+    <div class="info-box">
+      <b class="t">Como funciona o pagamento</b>
+      <ul>
+        <li>A assinatura é feita pelo <b>Mercado Pago</b>, plataforma segura: você paga com cartão ou saldo, com cobrança mensal automática.</li>
+        <li>É necessário ter uma <b>conta no Mercado Pago</b> (gratuita). <a href="https://www.mercadopago.com.br" target="_blank" rel="noopener">Criar conta</a></li>
+        <li>Você pode cancelar quando quiser <b>após os 3 meses de permanência mínima</b>, com 5 dias de aviso.</li>
+      </ul>
+    </div>
+
     <div id="plans-area">
       <div class="loading-center"><div class="spinner"></div> Carregando planos...</div>
     </div>
 
     <div class="footer-note">
       Hoje a rede tem 1 tela ativa (Arroio, Imbituba). O número de telas de cada plano é o limite do plano, conforme a rede for crescendo.<br><br>
-      Pagamento processado de forma segura pelo Mercado Pago.<br>
-      Após o pagamento você será redirecionado para confirmar sua assinatura.<br><br>
+      Pagamento processado de forma segura pelo Mercado Pago.<br><br>
       <a href="#" id="adm-open" class="adm-link">Admin</a>
     </div>
   </div>
@@ -311,45 +325,48 @@
     <div id="modal-box">
       <div class="modal-header">
         <div class="modal-title">Quase lá!</div>
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-sub" id="modal-plan-label"></div>
+      <div class="mp-aviso">Você vai pagar pelo <b>Mercado Pago</b> e precisa ter uma conta lá (gratuita). Ainda não tem? <a href="https://www.mercadopago.com.br" target="_blank" rel="noopener">Crie sua conta</a> e volte aqui.</div>
 
       <div class="modal-error" id="modal-error"></div>
 
       <div class="field">
-        <label>Seu nome</label>
+        <label for="f-nombre">Seu nome</label>
         <input id="f-nombre" placeholder="Ex: Carlos Souza" autocomplete="name">
       </div>
       <div class="field">
-        <label>Empresa / marca</label>
+        <label for="f-empresa">Empresa / marca</label>
         <input id="f-empresa" placeholder="Ex: Auto Peças Imbituba" autocomplete="organization">
       </div>
       <div class="field">
-        <label>WhatsApp</label>
+        <label for="f-telefone">WhatsApp</label>
         <input id="f-telefone" placeholder="(48) 99999-9999" autocomplete="tel">
       </div>
 
       <div class="field">
-        <label>CPF ou CNPJ</label>
+        <label for="f-documento">CPF ou CNPJ</label>
         <input id="f-documento" placeholder="Somente números" inputmode="numeric" autocomplete="off">
       </div>
       <div class="field">
-        <label>E-mail</label>
-        <input id="f-email" type="email" placeholder="voce@empresa.com" autocomplete="email">
+        <label for="f-email">Usuário do Mercado Pago (e-mail da conta)</label>
+        <input id="f-email" type="email" placeholder="e-mail que você usa no Mercado Pago" autocomplete="off">
+        <div class="field-help">Digite o mesmo e-mail com o qual você entra no Mercado Pago. Se você entra com telefone ou CPF, use o e-mail cadastrado na conta. Enviaremos o contrato e o comprovante para ele.</div>
       </div>
 
       <label class="consent">
         <input type="checkbox" id="f-acepta" onclick="clickAceite(event)">
         <span>Li e aceito o <a onclick="abrirContrato(event)">contrato de prestação de serviços</a>, incluindo a permanência mínima de 3 meses e a multa por descumprimento.</span>
       </label>
+      <div class="field-help" style="margin:2px 0 10px">Toque em “contrato de prestação de serviços” para ler e aceitar.</div>
       <div class="modal-note" id="copia-estado" style="text-align:left;margin-top:4px"></div>
 
       <button class="modal-submit" id="btn-submit" onclick="submitLead()" disabled>
         Ir para o pagamento →
       </button>
-      <div class="modal-note">Na próxima etapa você vai para o pagamento por cartão ou saldo Mercado Pago (cobrança mensal automática).<br><b>Após pagar, aguarde voltar a esta página para confirmar. Não feche antes.</b></div>
-      <button class="alt-link" type="button" onclick="submitSinAceite()">Não consigo aceitar na tela? Receber o contrato por e-mail para assinar</button>
+      <div class="modal-note">Na próxima etapa você vai para o Mercado Pago, entra na sua conta e escolhe cartão ou saldo (cobrança mensal automática).<br><b>Depois de pagar, aguarde voltar a esta página para confirmar. Não feche antes.</b></div>
+      <button class="alt-link" type="button" onclick="submitSinAceite()">Não consegue aceitar aqui? Receba o contrato por e-mail para assinar</button>
     </div>
   </div>
 
@@ -383,6 +400,7 @@ let planesCache = [];
 let planSeleccionado = null;
 let copiaSolicitada = false;
 let contratoCargado = false;
+let emailMP = '';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -537,13 +555,14 @@ function validar(d) {
   if (d.nombre.length < 3) return 'Informe seu nome completo.';
   if (d.telefone.replace(/\D/g, '').length < 10) return 'Informe seu WhatsApp com DDD.';
   if (![11, 14].includes(d.documento.length)) return 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.';
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return 'Informe um e-mail válido.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return 'Informe o e-mail da sua conta Mercado Pago (exemplo: nome@email.com).';
   if (!planSeleccionado) return 'Selecione um plano.';
   return null;
 }
 
 async function registrar(metodo, copia) {
   const d = leerDatos();
+  emailMP = d.email;
   const err = validar(d);
   if (err) { mostrarError(err); return null; }
   const { data, error } = await sb.rpc('crear_suscripcion_con_contrato', {
@@ -623,6 +642,7 @@ function mostrarMetodos(data) {
   document.getElementById('modal-box').innerHTML = `
     <div class="modal-title" style="margin-bottom:6px">Forma de pagamento</div>
     <div class="modal-sub">Plano ${esc(planSeleccionado.nombre)} · permanência mínima de 3 meses.</div>
+    <div class="mp-aviso">No Mercado Pago, entre com a conta <b>${esc(emailMP)}</b>. Se esse não for o e-mail da sua conta, feche esta janela e comece de novo com o e-mail correto.</div>
     <div class="modal-error" id="pago-error"></div>
     <button class="pay-opt" id="opt-cartao" onclick="pagarCartao()">
       <b>💳 Cartão ou saldo Mercado Pago</b>
