@@ -277,6 +277,7 @@
   .nav-tile:hover { color: var(--text); border-color: rgba(var(--accent-rgb),0.3); }
   .nav-tile.active { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
   .nav-icon { font-size: 15px; flex-shrink: 0; }
+  .nav-tile[hidden] { display: none; }
 
   .content-inner {
     max-width: 720px; margin: 0 auto;
@@ -689,9 +690,13 @@ function render(data) {
   const app = document.getElementById('app');
   const c = data.conteos;
   const cliente = data.cliente;
-  const plan = data.plan?.codigo || 'basico';
-  const esPadraoOSuperior = plan === 'padrao' || plan === 'premium';
-  const ePremium = plan === 'premium';
+  // Permisos del plan: vienen de la tabla `planes` (columnas editables en Supabase), no del código del plan.
+  const pl = data.plan || {};
+  const puedeVerEnVivo = !!pl.ver_en_vivo;
+  const puedeMensajes = (pl.mensajes_mes || 0) > 0;
+  const puedeReporte = !!pl.reporte_mensual;
+  const puedeHistorial = !!pl.historial_detallado;
+  const tieneSoportePrioritario = !!pl.soporte_prioritario;
   const pantallas = data.pantallas || [];
   const msg = data.mensajes || { limite: 0, usados: 0, restantes: 0 };
   CURRENT_DATA = data;
@@ -715,7 +720,7 @@ function render(data) {
     return `<div class="bar" style="height:${h}px" title="${d.key}: ${d.cantidad} reproduções"></div>`;
   }).join('');
 
-  // ── Histórico detalhado por tela (só Premium) — mostra só a ativa + 3 ──
+  // ── Histórico detalhado por tela (planos com historial_detallado) — mostra só a ativa + 3 ──
   const ultimas = data.ultimas_reproducciones || [];
   const HIST_VISIVEL = 4;
   const itemHistHtml = (r, i) => `
@@ -769,7 +774,7 @@ function render(data) {
     </div>
   `).join('') : `<div class="empty-state">Nenhuma tela vinculada à sua conta ainda. Fale com a gente.</div>`;
 
-  // ── Suas telas — assistir (aba Vídeo ao Vivo, só Padrão+) ─
+  // ── Suas telas — assistir (aba Vídeo ao Vivo, planos com ver_en_vivo) ─
   const pantallasAoVivoHtml = pantallas.length ? pantallas.map(p => `
     <div class="screen-item">
       <div>
@@ -783,18 +788,18 @@ function render(data) {
     </div>
   `).join('') : `<div class="empty-state">Nenhuma tela vinculada à sua conta ainda. Fale com a gente.</div>`;
 
-  const liveTabHtml = esPadraoOSuperior ? `
+  const liveTabHtml = puedeVerEnVivo ? `
     <div class="section">
       <div class="section-title">📡 Assistir suas telas</div>
       ${pantallasAoVivoHtml}
     </div>
   ` : `
     <div class="section">
-      <div class="upsell-box">▶ A visualização ao vivo das suas telas está disponível a partir do plano Padrão. <a href="${PLANES_URL}">Ver planos →</a></div>
+      <div class="upsell-box">▶ A visualização ao vivo das suas telas não está incluída no seu plano. <a href="${PLANES_URL}">Ver planos →</a></div>
     </div>
   `;
 
-  const historicoSectionHtml = ePremium ? `
+  const historicoSectionHtml = puedeHistorial ? `
     <div class="section">
       <div class="section-title">📈 Últimos 30 dias</div>
       <div class="chart">${barsHtml}</div>
@@ -806,16 +811,16 @@ function render(data) {
     </div>
   ` : '';
 
-  // ── Relatório mensal em PDF (só Premium) ───────────
-  const relatorioSectionHtml = ePremium ? `
+  // ── Relatório mensal em PDF (planos com reporte_mensual) ─
+  const relatorioSectionHtml = puedeReporte ? `
     <div class="section">
       <div class="section-title">📄 Relatório mensal</div>
       <div id="relatorio-box"><span class="msg-limite">Carregando…</span></div>
     </div>
   ` : '';
 
-  // ── Mensagem promocional (Padrão/Premium) ──────────
-  const mensagemSectionHtml = esPadraoOSuperior ? `
+  // ── Mensagem promocional (planos com mensajes_mes > 0) ─
+  const mensagemSectionHtml = puedeMensajes ? `
     <div class="section" id="msg-section">
       <div class="section-title">📢 Enviar mensagem promocional</div>
       <div class="msg-limite">Você já usou <b>${msg.usados}</b> de <b>${msg.limite}</b> mensagens este mês.</div>
@@ -832,14 +837,14 @@ function render(data) {
     </div>
   ` : `
     <div class="section">
-      <div class="upsell-box">📢 Mensagem promocional e ▶ visualização ao vivo estão disponíveis a partir do plano Padrão. <a href="${PLANES_URL}">Ver planos →</a></div>
+      <div class="upsell-box">📢 O envio de mensagem promocional não está incluído no seu plano. <a href="${PLANES_URL}">Ver planos →</a></div>
     </div>
   `;
 
-  const whatsappPrioritarioHtml = ePremium && WHATSAPP_NUMERO ? `
+  const whatsappPrioritarioHtml = tieneSoportePrioritario && WHATSAPP_NUMERO ? `
     <a class="btn-sm2 primary" style="width:100%;justify-content:center;margin-top:10px;"
        target="_blank"
-       href="https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent('Olá! Sou cliente Premium (' + (cliente.empresa || cliente.nombre) + ') e preciso de atendimento prioritário.')}">
+       href="https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent('Olá! Sou cliente do plano ' + (pl.nombre || '') + ' (' + (cliente.empresa || cliente.nombre) + ') e preciso de atendimento prioritário.')}">
       💬 Fale com seu gerente de conta (prioritário)
     </a>
   ` : '';
@@ -857,7 +862,7 @@ function render(data) {
 
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
     <nav class="side-nav" id="side-nav">
-      <button class="nav-tile" data-tab="home" onclick="setActiveTab('home')"><span class="nav-icon">🏠</span> Home</button>
+      <button class="nav-tile" data-tab="home" onclick="setActiveTab('home')" ${(puedeReporte || puedeMensajes) ? '' : 'hidden'}><span class="nav-icon">🏠</span> Home</button>
       <button class="nav-tile" data-tab="videos" onclick="setActiveTab('videos')"><span class="nav-icon">🎬</span> Seus Vídeos</button>
       <button class="nav-tile" data-tab="live" onclick="setActiveTab('live')"><span class="nav-icon">📡</span> Vídeo ao Vivo</button>
       <button class="nav-tile" data-tab="metrics" onclick="setActiveTab('metrics')"><span class="nav-icon">📊</span> Métricas</button>
@@ -910,7 +915,7 @@ function render(data) {
 
   if (CURRENT_TAB === 'home') CURRENT_TAB = 'metrics'; // todos abrem em Métricas (resultados primeiro)
   setActiveTab(CURRENT_TAB);
-  if (ePremium) carregarRelatorio();
+  if (puedeReporte) carregarRelatorio();
   setTimeout(mostrarBannerInstalar, 2500);
 }
 

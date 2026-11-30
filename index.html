@@ -314,7 +314,7 @@
     </div>
 
     <div class="footer-note">
-      Hoje a rede tem 1 tela ativa (Arroio, Imbituba). O número de telas de cada plano é o limite do plano, conforme a rede for crescendo.<br><br>
+      <span id="rede-telas">Carregando rede de telas...</span> O número de telas de cada plano é o limite do plano, conforme a rede for crescendo.<br><br>
       Pagamento processado de forma segura pelo Mercado Pago.<br><br>
       <a href="#" id="adm-open" class="adm-link">Admin</a>
     </div>
@@ -415,7 +415,7 @@ const PLANES_CACHE_KEY = 'lv_planes_cache_v1';
 function pintarPlanes(data) {
   planesCache = data;
   document.getElementById('plans-area').innerHTML =
-    `<div class="plans-grid">${data.map((p, i) => renderPlanCard(p, i === 1)).join('')}</div>`;
+    `<div class="plans-grid">${data.map(p => renderPlanCard(p, !!p.destacado)).join('')}</div>`;
 }
 
 async function cargarPlanes() {
@@ -434,7 +434,7 @@ async function cargarPlanes() {
   // 2) Datos frescos
   const { data, error } = await sb
     .from('planes')
-    .select('codigo, nombre, precio_brl, descripcion, mp_checkout_url')
+    .select('codigo, nombre, precio_brl, descripcion, mp_checkout_url, destacado')
     .eq('activo', true)
     .order('orden');
 
@@ -671,9 +671,24 @@ async function pagarCartao() {
   }
 }
 
+// Número de telas ativas da rede: vem da base (screens.activa), muda sozinho.
+async function cargarTelas() {
+  const el = document.getElementById('rede-telas');
+  try {
+    const { data, error } = await sb.rpc('get_pantallas_activas_count');
+    if (error || typeof data !== 'number') throw new Error('sem_dado');
+    el.textContent = data === 0
+      ? 'A rede está em expansão.'
+      : `Hoje a rede tem ${data} ${data === 1 ? 'tela ativa' : 'telas ativas'}.`;
+  } catch (e) {
+    el.textContent = '';
+  }
+}
+
 function iniciar() {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   cargarPlanes();
+  cargarTelas();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 </script>
