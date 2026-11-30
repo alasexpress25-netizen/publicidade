@@ -232,50 +232,9 @@
   .pay-opt b { display:block; font-size:14px; margin-bottom:4px; }
   .pay-opt span { font-size:12px; color:var(--text2); line-height:1.5; display:block; }
 
-  /* ===== Admin (overlay) — todo con prefijo a-/#adm para no chocar con el sitio ===== */
+  /* ===== Enlace al admin ===== */
   .adm-link { color: var(--text2); font-size: 11px; text-decoration: none; opacity: .55; border-bottom: 1px dotted var(--text2); }
   .adm-link:hover { opacity: 1; }
-  #adm { position: fixed; inset: 0; z-index: 9999; background: #020202; overflow-y: auto; padding: 20px 14px 60px; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size: 14px; color: #fff; }
-  #adm[hidden] { display: none; }
-  #adm .a-wrap { max-width: 960px; margin: 0 auto; }
-  #adm .a-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-  #adm h1 { font-family: inherit; font-size: 18px; font-weight: 700; text-transform: none; letter-spacing: 0; }
-  #adm h1 span { color: var(--accent); }
-  #adm .a-card { background: #111; border: 1px solid rgba(201,162,68,.2); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  #adm .a-card.a-rechazo { border-color: rgba(255,107,107,.6); }
-  #adm input { background: #020202; color: #fff; border: 1px solid rgba(201,162,68,.2); border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit; }
-  #adm input:focus { border-color: var(--accent); }
-  #adm button, #adm .a-btn { background: #1a1a1a; color: #fff; border: 1px solid rgba(201,162,68,.2); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-block; width: auto; margin: 0; }
-  #adm button.a-primary { background: var(--accent); color: #000; border-color: var(--accent); }
-  #adm .a-btn.a-wpp { background: #1ea952; color: #fff; border-color: #1ea952; }
-  #adm button:disabled { opacity: .5; pointer-events: none; }
-  #adm .a-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  #adm .a-muted { color: #8a8a8a; font-size: 12px; }
-  #adm .a-err { color: #ff6b6b; font-size: 13px; margin-top: 8px; }
-  #adm .a-alerta { background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.4); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-  #adm .a-alerta b { color: #ff6b6b; }
-  #adm .a-alerta .a-row { margin-top: 8px; }
-  #adm .a-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  #adm .b-activa, #adm .b-aprobado { background: rgba(76,212,138,.15); color: #4cd48a; }
-  #adm .b-pendiente { background: rgba(201,162,68,.15); color: #e8c96a; }
-  #adm .b-cancelada, #adm .b-rechazado, #adm .b-reembolsado, #adm .b-vencida { background: rgba(255,107,107,.15); color: #ff6b6b; }
-  #adm .a-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-  #adm .a-name { font-size: 15px; font-weight: 700; }
-  #adm .a-kv { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 8px; margin: 10px 0; }
-  #adm .a-kv div { background: #1a1a1a; border-radius: 8px; padding: 8px 10px; }
-  #adm .a-kv b { display: block; font-size: 11px; color: #8a8a8a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
-  #adm .a-table-wrap { overflow-x: auto; }
-  #adm table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
-  #adm th, #adm td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(201,162,68,.2); white-space: nowrap; }
-  #adm th { color: #8a8a8a; font-size: 11px; text-transform: uppercase; }
-  #adm .a-actions { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(201,162,68,.2); }
-  #a-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000; padding: 10px 16px; border-radius: 8px; font-weight: 700; display: none; z-index: 10000; max-width: 90vw; font-size: 13px; }
-  .info-box { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:0 0 20px; font-size:13px; line-height:1.55; color:var(--text2); }
-  .info-box b.t { display:block; margin-bottom:6px; color:var(--text); }
-  .info-box ul { margin:0; padding-left:18px; } .info-box li { margin:3px 0; }
-  .info-box a, .mp-aviso a { color:var(--accent2); text-decoration:underline; }
-  .mp-aviso { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:0 0 14px; font-size:12.5px; line-height:1.5; color:var(--text2); }
-  .field-help { margin-top:5px; font-size:11.5px; line-height:1.45; color:var(--text2); }
 </style>
 </head>
 <body>
@@ -309,7 +268,7 @@
     <div class="footer-note">
       <span id="rede-telas">Carregando rede de telas...</span> O número de telas de cada plano é o limite do plano, conforme a rede for crescendo.<br><br>
       Pagamento processado de forma segura pelo Mercado Pago.<br><br>
-      <a href="#" id="adm-open" class="adm-link">Admin</a>
+      <a href="admin.html" class="adm-link">Admin</a>
     </div>
   </div>
 
@@ -695,171 +654,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   }
 </script>
 
-<!-- Admin de pagos (overlay protegido por PIN en el servidor) -->
-<div id="adm" hidden>
-  <div class="a-wrap">
-    <div class="a-top">
-      <h1>Impacto<span>TV</span> · Admin de pagos</h1>
-      <button id="a-close">✕ Fechar</button>
-    </div>
-    <div class="a-card" id="a-login">
-      <div class="a-row">
-        <input id="a-pin" type="password" placeholder="PIN de admin" autocomplete="off" style="flex:1;min-width:180px">
-        <button class="a-primary" id="a-btn-login">Entrar</button>
-      </div>
-      <div class="a-err" id="a-login-err"></div>
-    </div>
-    <div id="a-panel" style="display:none">
-      <div class="a-row" style="margin-bottom:12px;justify-content:space-between">
-        <div class="a-muted" id="a-resumen"></div>
-        <div class="a-row"><button id="a-refrescar">Actualizar</button><button id="a-salir">Salir</button></div>
-      </div>
-      <div id="a-lista"></div>
-    </div>
-  </div>
-  <div id="a-toast"></div>
-</div>
-
-<script>
-(function () {
-  const API = 'https://sdfwredxmyawvolxuifp.supabase.co/functions/v1/admin-pagos';
-  let PIN = '';  // solo en memoria: se pierde al cerrar o recargar
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const brl = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const fecha = (d) => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—';
-  const dia = (d) => d ? new Date(d + (String(d).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : '—';
-
-  function toast(msg) { const t = $('a-toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3500); }
-  window.admToast = toast;
-
-  async function api(body) {
-    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, ...body }) });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 401) { salir(); $('a-login-err').textContent = 'PIN incorrecto.'; throw new Error('pin'); }
-    return { ok: res.ok, data };
-  }
-
-  function abrir(e) {
-    if (e) e.preventDefault();
-    $('adm').hidden = false;
-    document.body.style.overflow = 'hidden';
-    setTimeout(() => $('a-pin').focus(), 50);
-  }
-  function cerrar() { salir(); $('adm').hidden = true; document.body.style.overflow = ''; }
-
-  async function entrar() {
-    PIN = $('a-pin').value.trim();
-    if (!PIN) return;
-    $('a-btn-login').disabled = true; $('a-login-err').textContent = '';
-    try { await cargar(); $('a-login').style.display = 'none'; $('a-panel').style.display = 'block'; }
-    catch (e) { if (e.message !== 'pin') $('a-login-err').textContent = 'No se pudo conectar. Probá de nuevo.'; }
-    $('a-btn-login').disabled = false;
-  }
-  function salir() { PIN = ''; $('a-pin').value = ''; $('a-panel').style.display = 'none'; $('a-login').style.display = 'block'; $('a-lista').innerHTML = ''; }
-
-  function ultimoPago(s) {
-    const f = (p) => new Date(p.pagado_at || p.created_at || 0).getTime();
-    return [...(s.pagos || [])].sort((a, b) => f(b) - f(a))[0] || null;
-  }
-  function tieneRechazo(s) {
-    if (s.estado === 'cancelada') return false;
-    const u = ultimoPago(s);
-    return !!u && u.estado === 'rechazado';
-  }
-  function mensajeRechazo(s, p) {
-    const nombre = String(s.nombre || '').split(' ')[0] || '';
-    return `Olá${nombre ? ', ' + nombre : ''}! Tudo bem? Aqui é da ImpactoTV.\n\n` +
-      `Tentamos cobrar a mensalidade do plano ${s.plan} (${brl(p.monto)}) e o pagamento não foi aprovado. ` +
-      `Pode ser falta de saldo ou limite no cartão.\n\n` +
-      `Para regularizar, basta ter saldo/limite disponível ou atualizar o cartão no Mercado Pago: o sistema tenta cobrar de novo automaticamente nos próximos dias. ` +
-      `Se preferir pagar de outra forma, me avise por aqui.\n\nObrigado!`;
-  }
-
-  async function cargar() {
-    const { ok, data } = await api({ accion: 'listar' });
-    if (!ok) throw new Error('error');
-    const sus = data.suscripciones || [];
-    const aprob = sus.reduce((t, s) => t + s.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + Number(p.monto), 0), 0);
-    const nRech = sus.filter(tieneRechazo).length;
-    sus.sort((a, b) => Number(tieneRechazo(b)) - Number(tieneRechazo(a)));
-    $('a-resumen').innerHTML = `${sus.length} suscripción(es) · cobrado total ${brl(aprob)}` + (nRech ? ` · <b style="color:#ff6b6b">${nRech} con cobro rechazado</b>` : '');
-    $('a-lista').innerHTML = sus.length ? sus.map(render).join('') : '<div class="a-card a-muted">Todavía no hay suscripciones.</div>';
-  }
-
-  function render(s) {
-    const waTel = String(s.telefono || '').replace(/\D/g, '');
-    const wa = waTel ? `https://wa.me/${waTel.startsWith('55') ? waTel : '55' + waTel}` : '';
-    const rech = tieneRechazo(s);
-    const ult = rech ? ultimoPago(s) : null;
-    const waRech = (rech && wa) ? `${wa}?text=${encodeURIComponent(mensajeRechazo(s, ult))}` : '';
-    const alerta = rech ? `<div class="a-alerta"><b>⚠ Cobro rechazado</b> · ${brl(ult.monto)} · ${fecha(ult.pagado_at || ult.created_at)}
-        <div class="a-muted">Mercado Pago reintenta solo (hasta 4 veces en ~10 días). Si el cliente carga saldo o cambia la tarjeta, entra solo.</div>
-        <div class="a-row">${waRech ? `<a class="a-btn a-wpp" target="_blank" rel="noopener" href="${esc(waRech)}">WhatsApp con mensaje de cobro</a>` : '<span class="a-muted">Sin teléfono cargado.</span>'}</div></div>` : '';
-    const filas = s.pagos.map(p => `<tr>
-        <td>${fecha(p.pagado_at || p.created_at)}</td>
-        <td>${esc(p.metodo)}</td>
-        <td>${brl(p.monto)}</td>
-        <td>${p.meses}</td>
-        <td><span class="a-badge b-${esc(p.estado)}">${esc(p.estado)}</span></td>
-        <td>${p.comprobante_enviado_at ? '✓ ' + fecha(p.comprobante_enviado_at) : '—'}</td>
-        <td>${p.estado === 'aprobado' ? `<button onclick="admReenviar('${esc(p.id)}', this)">Reenviar comprobante</button>` : ''}</td>
-      </tr>`).join('');
-    return `<div class="a-card${rech ? ' a-rechazo' : ''}" id="a-s-${esc(s.id)}">
-      ${alerta}
-      <div class="a-head">
-        <div><div class="a-name">${esc(s.cliente || s.nombre)}</div><div class="a-muted">${esc(s.nombre)} · ${esc(s.email)} · ${esc(s.telefono)}</div></div>
-        <div><span class="a-badge b-${esc(s.estado)}">${esc(s.estado)}</span>${s.marcado_manual ? ' <span class="a-muted">(manual)</span>' : ''}</div>
-      </div>
-      <div class="a-kv">
-        <div><b>Plan</b>${esc(s.plan)} · ${brl(s.precio)}/mes</div>
-        <div><b>Meses pagados</b>${s.meses_pagados} de 3 mínimos</div>
-        <div><b>Próximo cobro / vence</b>${dia(s.fecha_proximo_cobro)}</div>
-        <div><b>Multa si cancela hoy</b>${brl(s.multa_si_cancela)}</div>
-      </div>
-      <div class="a-table-wrap"><table><thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Meses</th><th>Estado</th><th>Comprobante</th><th></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="7" class="a-muted">Sin pagos todavía.</td></tr>'}</tbody></table></div>
-      <div class="a-actions a-row">
-        ${wa ? `<a class="a-btn" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp del cliente</a>` : ''}
-        <input type="number" min="1" max="12" value="1" id="a-m-${esc(s.id)}" title="Meses" style="width:70px">
-        <button onclick="admMarcarManual('${esc(s.id)}', this)">Marcar pago manual</button>
-      </div>
-      <div id="a-out-${esc(s.id)}"></div>
-    </div>`;
-  }
-
-  window.admReenviar = async function (pagoId, btn) {
-    btn.disabled = true;
-    try {
-      const { ok, data } = await api({ accion: 'reenviar_comprobante', pago_id: pagoId });
-      toast(ok ? 'Comprobante enviado por e-mail.' : 'No se pudo enviar: ' + (data.error || 'error'));
-      if (ok) await cargar();
-    } catch (e) {}
-    btn.disabled = false;
-  };
-
-  window.admMarcarManual = async function (susId, btn) {
-    const meses = Number($('a-m-' + susId).value) || 1;
-    const nota = prompt('Nota del pago manual (ej: transferencia / efectivo). Cancelar para abortar:');
-    if (nota === null) return;
-    if (!confirm(`¿Registrar ${meses} mes(es) como pagado(s) a mano?`)) return;
-    btn.disabled = true;
-    try {
-      const { ok, data } = await api({ accion: 'marcar_manual', suscripcion_id: susId, meses, nota });
-      toast(ok ? 'Pago manual registrado.' : 'Error: ' + (data.error || 'no se pudo'));
-      if (ok) await cargar();
-    } catch (e) {}
-    btn.disabled = false;
-  };
-
-  $('adm-open').onclick = abrir;
-  $('a-close').onclick = cerrar;
-  $('a-btn-login').onclick = entrar;
-  $('a-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
-  $('a-refrescar').onclick = () => cargar().catch(() => {});
-  $('a-salir').onclick = salir;
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('adm').hidden) cerrar(); });
-})();
-</script>
 </body>
 </html>
